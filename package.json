@@ -1,0 +1,14 @@
+{
+  "name": "laplace-100bv-autoclaim",
+  "version": "0.7.0",
+  "private": true,
+  "description": "Unofficial userscript that auto-claims card packs on the LAPLACE 100BV event page",
+  "license": "MIT",
+  "scripts": {
+    "check": "node --check laplace-100bv-autoclaim.user.js",
+    "test": "node test/mock_test.js"
+  },
+  "devDependencies": {
+    "playwright-core": "1.65.2"
+  }
+}

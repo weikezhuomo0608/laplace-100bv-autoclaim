@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><title>mock 100bv market</title>
+<style>
+  .grid { display: grid; grid-template-columns: repeat(3, 200px); gap: 12px; }
+  .row { display: flex; gap: 12px; margin-top: 12px; }
+  .card { width: 200px; padding: 8px; border: 1px solid #444; border-radius: 8px; }
+  .card.wide { width: 360px; display: flex; gap: 8px; }
+  .img { width: 60px; height: 80px; background: #334; }
+  .btn { display: block; width: 100%; margin-top: 6px; padding: 4px; }
+  .inner { display: block; }
+</style></head>
+<body>
+<section id="market">
+  <div class="header"><span>市场</span><span>🕒 货架更新倒计时 <b id="shelf-cd">10:42</b></span><button class="nav" id="nav-btn">每日领取</button></div>
+  <div class="grid" id="shelf"></div>
+  <div class="row">
+    <div class="card wide">
+      <div class="img"></div>
+      <div class="col">
+        <div class="name">基础包 ×5</div>
+        <div class="cd" id="basic-cd">00:04 后可领</div>
+        <button class="btn primary" id="basic-btn" disabled><span>⏱</span><span>领取</span></button>
+      </div>
+    </div>
+    <div class="card wide">
+      <div class="img"></div>
+      <div class="col">
+        <div class="name">黄金真实主播包</div>
+        <div class="sub">等级 400 解锁</div>
+        <button class="btn" id="gold-btn"><span>🔒</span><span>领取</span></button>
+      </div>
+    </div>
+  </div>
+</section>
+<div class="row" id="extra"></div>
+<pre id="events"></pre>
+<script>
+  // 给油猴脚本提供 GM 存储的替身，方便测试预置状态。
+  // 默认「仅观察」（enabled=false）；加 ?auto=1 则不预置，走脚本默认（自动开启）。
+  window.__gm = {};
+  if (!location.search.includes('auto=1')) window.__gm.enabled = false;
+  window.GM_getValue = (k) => (k in window.__gm ? window.__gm[k] : undefined);
+  window.GM_setValue = (k, v) => { window.__gm[k] = v; };
+
+  window.__clicks = [];
+  const opts = new URLSearchParams(location.search);
+  // ?inner=1：把文字和按钮包进内层容器，复现真实页面「按钮在内层、卡在外层」的结构
+  const useInner = opts.has('inner');
+
+  const names = ['稀有紫萝传媒包', '稀有飞犀次元包', 'VirtuaReal包', '薯片科技包', '真实主播包', '3D 包'];
+  const shelf = document.getElementById('shelf');
+
+  // noResponse=true：点了不改变按钮，用来测「点了没反应」的重试与降级
+  function makeCard(n, claimed, clickName, noResponse) {
+    const card = document.createElement('div');
+    card.className = 'card';
+    const btn = document.createElement('button');
+    btn.className = 'btn';
+    if (claimed) { btn.disabled = true; btn.innerHTML = '<span>✓</span><span>已领取</span>'; }
+    else { btn.innerHTML = '<span>领取</span>'; }
+    btn.addEventListener('click', () => {
+      window.__clicks.push({ t: Date.now(), name: clickName || n });
+      if (noResponse) return;
+      btn.disabled = true; btn.innerHTML = '<span>✓</span><span>已领取</span>';
+    });
+    if (useInner) {
+      // 文字和按钮都在内层容器里
+      const inner = document.createElement('div');
+      inner.className = 'inner';
+      inner.innerHTML = '<div class="name">' + n + '</div><div class="sub">3 张卡</div>';
+      inner.appendChild(btn);
+      card.innerHTML = '<div class="img"></div>';
+      card.appendChild(inner);
+    } else {
+      card.innerHTML = '<div class="img"></div><div class="name">' + n + '</div><div class="sub">3 张卡</div>';
+      card.appendChild(btn);
+    }
+    return card;
+  }
+
+  names.forEach((n, i) => shelf.appendChild(makeCard(n, i < 3)));
+
+  // 基础包：冷却 4 秒后可领；点击后重新开始 5 分钟倒计时
+  let basicLeft = 4;
+  const basicCd = document.getElementById('basic-cd');
+  const basicBtn = document.getElementById('basic-btn');
+  const fmt = (s) => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  setInterval(() => {
+    if (basicLeft > 0) {
+      basicLeft--;
+      if (basicLeft === 0) { basicCd.textContent = '现在可领'; basicBtn.disabled = false; }
+      else basicCd.textContent = fmt(basicLeft) + ' 后可领';
+    }
+  }, 1000);
+  basicBtn.addEventListener('click', () => {
+    if (basicBtn.disabled || basicLeft > 0) return;
+    window.__clicks.push({ t: Date.now(), name: '基础包' });
+    basicLeft = 300; basicCd.textContent = fmt(basicLeft) + ' 后可领'; basicBtn.disabled = true;
+  });
+  document.getElementById('gold-btn').addEventListener('click', () => window.__clicks.push({ t: Date.now(), name: '黄金' }));
+  document.getElementById('nav-btn').addEventListener('click', () => window.__clicks.push({ t: Date.now(), name: 'NAV' }));
+
+  // ?dup=1：追加一张与货架上同名的可领卡，测试同名卡的区分
+  if (opts.has('dup')) {
+    document.getElementById('extra').appendChild(makeCard('真实主播包', false, '真实主播包#2'));
+  }
+
+  // ?stubborn=1：追加一张点了没反应的卡，用于测试重试与暂停
+  if (opts.has('stubborn')) {
+    document.getElementById('extra').appendChild(makeCard('顽固测试包', false, null, true));
+  }
+</script>
+</body></html>
