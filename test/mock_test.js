@@ -183,6 +183,18 @@ async function openPage(browser, query) {
   check('场景 5 无脚本异常', errors.length === 0, errors.join(' | '));
   await page.close();
 
+  // ===== 场景 6：基础包倒计时停在 00:00 不刷新文案（复现「基础包只领到 1 次」） =====
+  ({ page, errors, status, panelText, toggle, clicks, count, diag } = await openPage(browser, '?stale=1'));
+  await sleep(1000);
+  await toggle.click();
+  await sleep(22000);
+  c = await clicks();
+  check('倒计时停在 00:00 时基础包仍能重复领取', count(c, '基础包') >= 3, JSON.stringify(c.map((x) => x.name)));
+  s = await status();
+  check('基础包计数跟着重复领取增加', /基础 [2-9]/.test(s.kinds) || /基础 [1-9][0-9]/.test(s.kinds), flat(s.kinds));
+  check('场景 6 无脚本异常', errors.length === 0, errors.join(' | '));
+  await page.close();
+
   await browser.close();
   console.log(failures ? `\n${failures} 项失败` : '\n全部通过');
   process.exit(failures ? 1 : 0);

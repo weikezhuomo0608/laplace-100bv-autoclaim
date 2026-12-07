@@ -89,14 +89,20 @@
   setInterval(() => {
     if (basicLeft > 0) {
       basicLeft--;
-      if (basicLeft === 0) { basicCd.textContent = '现在可领'; basicBtn.disabled = false; }
+      if (basicLeft === 0) {
+        // ?stale=1：倒计时停在 00:00 不再刷新文案（复现「基础包只领到 1 次」）
+        basicCd.textContent = opts.has('stale') ? '00:00 后可领' : '现在可领';
+        basicBtn.disabled = false;
+      }
       else basicCd.textContent = fmt(basicLeft) + ' 后可领';
     }
   }, 1000);
   basicBtn.addEventListener('click', () => {
     if (basicBtn.disabled || basicLeft > 0) return;
     window.__clicks.push({ t: Date.now(), name: '基础包' });
-    basicLeft = 300; basicCd.textContent = fmt(basicLeft) + ' 后可领'; basicBtn.disabled = true;
+    basicLeft = opts.has('stale') ? 4 : 300;
+    basicCd.textContent = fmt(basicLeft) + ' 后可领';
+    basicBtn.disabled = true;
   });
   document.getElementById('gold-btn').addEventListener('click', () => window.__clicks.push({ t: Date.now(), name: '黄金' }));
   document.getElementById('nav-btn').addEventListener('click', () => window.__clicks.push({ t: Date.now(), name: 'NAV' }));

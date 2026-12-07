@@ -1,6 +1,6 @@
 {
   "name": "laplace-100bv-autoclaim",
-  "version": "0.7.1",
+  "version": "0.7.2",
   "private": true,
   "description": "Unofficial userscript that auto-claims card packs on the LAPLACE 100BV event page",
   "license": "MIT",

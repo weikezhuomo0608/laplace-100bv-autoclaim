@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LAPLACE 100BV 市场自动领取
 // @namespace    https://github.com/weikezhuomo0608
-// @version      0.7.1
+// @version      0.7.2
 // @description  自动领取 LAPLACE 100BV 活动页面的货架卡包与基础包（非官方脚本）。默认仅观察，需在面板手动开启；面板可折叠、可拖动；锁屏后仍可运行。
 // @match        https://laplace.live/100bv*
 // @grant        GM_setValue
@@ -306,7 +306,13 @@
       const anyTime = t.match(/(\d{1,2})\s*[:：]\s*(\d{2})/);
       if (anyTime && /可领|冷却|刷新|分钟后/.test(t)) m = anyTime;
     }
-    if (m) return { state: 'cooldown', waitMs: (+m[1] * 60 + +m[2]) * 1000, text: m[1] + ':' + m[2] };
+    if (m) {
+      const total = (+m[1] * 60 + +m[2]);
+      // 00:00 表示倒计时已经结束。有些站点的倒计时停在 00:00 不再刷新文案，
+      // 如果把它当成「冷却中」，这张卡就永远不会被再领取、计数也永远停在 1。
+      // 所以 00:00 时不判冷却，改为按按钮的实际状态决定能不能领。
+      if (total > 0) return { state: 'cooldown', waitMs: total * 1000, text: m[1] + ':' + m[2] };
+    }
     if (!hasBtn) return { state: 'done' };        // 领取按钮没了 => 已经领走
     if (btn && (btn.disabled || btn.getAttribute('aria-disabled') === 'true' || btn.classList.contains('disabled'))) {
       return { state: 'disabled' };
@@ -1027,6 +1033,8 @@
         state: e.state, pending: e.pending, attempts: e.attempts,
         cardText: (e.text || '').slice(0, 120),
         btnClass: e.btn ? String(e.btn.className).slice(0, 120) : null,
+        btnTag: e.btn ? e.btn.tagName : null,
+        btnText: e.btn ? norm(e.btn.textContent).slice(0, 40) : null,
       })),
       claimTextNotHandled: lastSkipped,
     };
