@@ -1,6 +1,5 @@
 # LAPLACE 100BV 市场自动领取
 
-[![CI](https://github.com/weikezhuomo0608/laplace-100bv-autoclaim/actions/workflows/ci.yml/badge.svg)](https://github.com/weikezhuomo0608/laplace-100bv-autoclaim/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 自动领取 [LAPLACE 100BV 活动页面](https://laplace.live/100bv) 上的货架卡包和基础包的油猴脚本。
