@@ -28,6 +28,8 @@ https://raw.githubusercontent.com/weikezhuomo0608/laplace-100bv-autoclaim/main/l
 
 3. 打开 https://laplace.live/100bv ，页面右下角会出现面板。
 
+> 从 0.6.0 升级：0.7.0 换了脚本标识，油猴会把它当成一个新脚本。**请先在油猴里删除旧版本**，再从上面的地址安装，否则两份脚本会同时运行、重复点击。
+
 支持 Chrome 和 Edge。Firefox 没有测试过。
 
 ## 使用
