@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         LAPLACE 100BV 市场自动领取
 // @namespace    https://github.com/weikezhuomo0608
-// @version      0.7.0
+// @version      0.7.1
 // @description  自动领取 LAPLACE 100BV 活动页面的货架卡包与基础包（非官方脚本）。默认仅观察，需在面板手动开启；面板可折叠、可拖动；锁屏后仍可运行。
 // @match        https://laplace.live/100bv*
 // @grant        GM_setValue
@@ -33,6 +33,7 @@
   const HIGHLIGHT = true;          // 是否给识别到的卡片描边
   const CROSS_TAB_SKIP_MS = 0;     // 跨标签页去重：0=关闭；多开同一账号可设 5000
   const TOAST_WINDOW_MS = 2500;    // 只认「点击之后这段时间内」出现的页面提示
+  const SHELF_SLOTS_MAX = 6;       // 货架格数上限：真实页面可能把基础包等固定卡放在同一容器里
   const CLAIM_HOLD_MS = 300000;    // 领成功后，同一张卡在本轮内不再重复点击
   const LOG_KEEP = 60;             // 日志最多保留多少条
   const LOG_SHOW = 8;              // 面板里显示最近多少条
@@ -904,9 +905,12 @@
     }
     tileCountdown.lastChild.textContent = readCountdown();
     // T3：按货架槽位统计，已领取的格也算进去（不是「当前还能处理的卡」数）
-    const shelfSlots = entries.filter((e) => shelfRoot && shelfRoot.contains(e.el));
+    // 货架格数：只算归属货架的卡（底部的基础包、黄金真实主播包等固定卡不算），
+    // 并且以 6 为上限，避免真实页面把这些固定卡和货架格放进同一容器时算成 7、8 格
+    const shelfSlots = entries.filter((e) => e.kind === 'shelf');
+    const slotCount = Math.min(shelfSlots.length, SHELF_SLOTS_MAX);
     const shelfDone = shelfSlots.filter((e) => e.state === 'done' || e.state === 'cooldown').length;
-    tileShelf.lastChild.textContent = shelfSlots.length ? (shelfDone + ' / ' + shelfSlots.length) : '—';
+    tileShelf.lastChild.textContent = slotCount ? (Math.min(shelfDone, slotCount) + ' / ' + slotCount) : '—';
     tileToday.lastChild.textContent = String(stats.shelf + stats.basic + stats.gold + stats.goldReal);
     tileFail.lastChild.textContent = String(stats.fail);
     tileFail.lastChild.style.color = stats.fail ? C.err : C.fg;
@@ -1014,6 +1018,7 @@
       stopped,
       countdown: readCountdown(),
       shelfRootDetected: !!shelfRoot,
+      shelfSlots: Math.min([...registry.values()].filter((e) => e.kind === 'shelf').length, SHELF_SLOTS_MAX),
       shelfRoot: shelfRoot ? String(shelfRoot.className || shelfRoot.id || shelfRoot.tagName).slice(0, 80) : null,
       stats: { shelf: stats.shelf, basic: stats.basic, gold: stats.gold, goldReal: stats.goldReal, fail: stats.fail },
       items: [...registry.values()].map((e) => ({
